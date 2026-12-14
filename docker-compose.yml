@@ -1,0 +1,22 @@
+# Local Postgres + pgvector for AskAU.
+# Start:  docker compose up -d
+# Port 5433 on your machine so it does not clash with any Postgres you already run.
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: askau-db
+    environment:
+      POSTGRES_USER: askau
+      POSTGRES_PASSWORD: askau
+      POSTGRES_DB: askau
+    ports:
+      - "5433:5432"
+    volumes:
+      - askau_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U askau"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  askau_pgdata:

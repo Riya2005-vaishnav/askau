@@ -1,0 +1,46 @@
+# AskAU seed URLs. One per line; lines starting with # are ignored.
+# All taken from https://www.au.bank.in/sitemap.xml (AU moved from aubank.in to au.bank.in).
+# To crawl more later:  python -m pipeline.crawl --sitemap --include savings-account --limit 100
+
+# --- Savings accounts ---
+https://www.au.bank.in/personal-banking/savings-account
+https://www.au.bank.in/personal-banking/savings-account/digital-savings-account
+https://www.au.bank.in/personal-banking/savings-account/senior-citizen-savings-account
+https://www.au.bank.in/personal-banking/savings-account/kids-savings-account
+https://www.au.bank.in/personal-banking/savings-account/women-savings-account
+https://www.au.bank.in/personal-banking/savings-account/bsbda-savings-account
+https://www.au.bank.in/personal-banking/savings-account/salary-account
+https://www.au.bank.in/personal-banking/savings-account/nri-savings-account
+https://www.au.bank.in/personal-banking/savings-account/au-platinum
+
+# --- Opening an account, KYC, documents ---
+https://www.au.bank.in/officially-valid-documents-for-kyc
+https://www.au.bank.in/support/contact-us/retail/accounts/opening-an-account/how-do-i-open-a-savings-account-on-au-0101-app
+https://www.au.bank.in/support/contact-us/retail/accounts/kyc-and-re-kyc-related/what-is-kyc
+https://www.au.bank.in/support/contact-us/retail/accounts/kyc-and-re-kyc-related/what-is-full-kyc
+https://www.au.bank.in/support/contact-us/retail/accounts/kyc-and-re-kyc-related/what-is-minimum-kyc
+https://www.au.bank.in/support/contact-us/retail/accounts/kyc-and-re-kyc-related/what-is-video-kyc
+
+# --- Deposits and interest rates ---
+https://www.au.bank.in/interest-rates/savings-account-interest-rates
+https://www.au.bank.in/interest-rates/fixed-deposit-interest-rates
+https://www.au.bank.in/interest-rates/recurring-deposits-interest-rates
+https://www.au.bank.in/personal-banking/term-deposits/fixed-deposits/regular-fixed-deposits
+https://www.au.bank.in/personal-banking/term-deposits/fixed-deposits/5-year-tax-saving-fixed-deposit
+https://www.au.bank.in/personal-banking/term-deposits/recurring-deposits
+
+# --- Cards and loans ---
+https://www.au.bank.in/personal-banking/credit-cards
+https://www.au.bank.in/cards/credit-card/documents
+https://www.au.bank.in/personal-banking/personal-loan
+https://www.au.bank.in/personal-banking/home-loan
+
+# --- Support, self-service and safety ---
+https://www.au.bank.in/support/contact-us
+https://www.au.bank.in/support/contact-us/retail/accounts/balance-and-transactions-and-statement/how-can-i-check-my-account-balance
+https://www.au.bank.in/support/contact-us/retail/accounts/debit-card-management/what-should-i-do-to-hotlist-block-my-debit-card-in-case-of-loss-or-theft
+https://www.au.bank.in/support/contact-us/retail/accounts/debit-card-management/how-can-i-reset-my-debit-card-pin-on-au-0101-app
+https://www.au.bank.in/safe-banking/fraud-and-scam
+
+# --- Charges ---
+https://www.au.bank.in/business-banking/trade-schedule-of-charges

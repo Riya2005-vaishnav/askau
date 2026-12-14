@@ -1,0 +1,24 @@
+# Questions answered in advance by:  python -m scripts.prefill_cache
+# One per line. Use the exact wording you will type in the demo; add the ones customers ask most.
+What documents do I need to open a savings account?
+How do I open a savings account?
+What is video KYC?
+Video KYC kya hota hai?
+वीडियो KYC क्या है?
+Account kholne ke liye kya documents chahiye?
+What is the difference between full KYC and minimum KYC?
+How do I reset my debit card PIN?
+How do I block my lost debit card?
+What are the savings account interest rates?
+What are the FD interest rates?
+What are the FD interest rates for senior citizens?
+FD par kitna byaj milta hai?
+What is a recurring deposit?
+Tell me about the senior citizen savings account
+What is the age limit for a senior citizen savings account?
+Who is eligible for the Digital Savings Account?
+Can a minor open a kids savings account?
+Does AU Bank offer home loans?
+Who can apply for a personal loan?
+What documents are needed to apply for an AU credit card?
+How can I check my account balance?

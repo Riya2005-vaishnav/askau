@@ -1,0 +1,7 @@
+requests>=2.31
+beautifulsoup4>=4.12
+pypdf>=4.0
+psycopg2-binary>=2.9
+sentence-transformers>=3.0
+boto3>=1.34
+openai>=1.40

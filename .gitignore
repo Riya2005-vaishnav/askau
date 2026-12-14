@@ -1,0 +1,13 @@
+# Secrets and local settings: never commit (participant guide, section 7.2)
+.env
+*.pem
+.aws/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Benchmark output is regenerated; keep the summary you submit, not every run
+benchmark/results/*.csv
