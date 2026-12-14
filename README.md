@@ -1,11 +1,13 @@
 # AskAU: Part A (the "Brain")
 
+Full guides: `docs/AskAU_PartA_Guide.pdf` (setup, testing) and `docs/AskAU_PartB_Guide.pdf` (server, widget, deployment).
+
 Run every command from this `askau` folder.
 
 ## One-time setup
 ```
 pip install -r requirements.txt
-copy .env.example .env            # then edit .env (see "Connect the AI model")
+copy .env.example .env            # works as is for local development (Ollama)
 docker compose up -d              # Postgres + pgvector on port 5433
 python -m pipeline.init_db        # create tables
 ```
@@ -21,7 +23,7 @@ python -m pipeline.init_db        # create tables
 | 5 Safety | `python -m scripts.safety_eval` | all pass (16/16 on 14 Dec) |
 | 6 Language and memory | `python -m scripts.ask "What documents do I need to open a savings account?" "And for a senior citizen?" "Account kholne ke liye kya chahiye?"` | follow-up and Hinglish answered |
 | 7 Fees | `python -m pipeline.load_fees --replace`, then `python -m scripts.fee_eval` | exact table value with `fee_record` badge (15/15 on 14 Dec, incl. follow-ups like "And for a student?"; 15 records from au.bank.in/service-fee, effective 5 Apr 2026) |
-| AI model | add keys to `.env`, then `python -m scripts.check_model` | test call and end-to-end answer succeed |
+| AI model | Ollama running with `qwen2.5:3b`, then `python -m scripts.check_model` | test call and end-to-end answer succeed |
 | Benchmark | `python -m benchmark.run_benchmark` | results table in `benchmark/results/summary_*.md`; fill `human_score` in the CSV |
 
 The benchmark (`benchmark/questions.json`, 56 questions in 16 categories, English/Hinglish/Hindi) scores outcome,
