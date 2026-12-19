@@ -16,14 +16,14 @@ from pipeline.refresh import get_status, run_refresh
 
 ADMIN_TOKEN = os.environ.get("ADMIN_TOKEN", "")          # set in .env, never in code
 ALLOWED_ORIGINS = os.environ.get("ALLOWED_ORIGINS", "http://localhost:8000").split(",")
-RATE_LIMIT = 20                                          # messages per minute per visitor
+
 
 @asynccontextmanager
 async def lifespan(app):
     warmup()                     # loads the search and AI models once, before the first customer
     yield
 
-
+RATE_LIMIT = int(os.environ.get("RATE_LIMIT", "20"))     # messages per minute per visitor
 app = FastAPI(title="AskAU API", version="1.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=ALLOWED_ORIGINS,
                    allow_methods=["GET", "POST"], allow_headers=["*"])

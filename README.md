@@ -1,76 +1,123 @@
-# AskAU: Part A (the "Brain")
+<div align="center">
 
-Full guides: `docs/AskAU_PartA_Guide.pdf` (setup, testing) and `docs/AskAU_PartB_Guide.pdf` (server, widget, deployment).
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0f2027,100:2c5364&height=200&section=header&text=Riya%20Vaishnav&fontSize=48&fontColor=ffffff&animation=fadeIn&fontAlignY=38&desc=Full-Stack%20Developer%20%7C%20AI-Assisted%20Builder&descAlignY=58&descSize=18" width="100%"/>
 
-Run every command from this `askau` folder.
+<a href="https://www.linkedin.com/in/riya-vaishnav-1a799024a"><img src="https://img.shields.io/badge/LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white"/></a>
+<a href="mailto:kanhavaishnav2010@gmail.com"><img src="https://img.shields.io/badge/Email-D14836?style=for-the-badge&logo=gmail&logoColor=white"/></a>
+<a href="https://leetcode.com/u/riya_2005"><img src="https://img.shields.io/badge/LeetCode-FFA116?style=for-the-badge&logo=leetcode&logoColor=black"/></a>
+<a href="https://github.com/Riya2005-vaishnav"><img src="https://komarev.com/ghpvc/?username=Riya2005-vaishnav&style=for-the-badge&color=2c5364&label=PROFILE+VIEWS"/></a>
 
-## One-time setup
+</div>
+
+<br>
+
+```bash
+~/riya-vaishnav ❯ cat about.txt
 ```
-pip install -r requirements.txt
-copy .env.example .env            # works as is for local development (Ollama)
-docker compose up -d              # Postgres + pgvector on port 5433
-python -m pipeline.init_db        # create tables
+
+```
+Hi, I'm Riya — a Computer Science grad (B.Tech, 2026) from Jaipur, India.
+
+I build full-stack systems that connect real-world problems — hospitals,
+supply chains, patients — to clean, working software. Comfortable across
+Python, Java, SQL and React, and I use Claude/ChatGPT/Copilot daily as
+part of how I code, debug, test and document.
+
+Currently looking for roles where I can combine enterprise systems,
+business-process problem-solving, and AI-assisted delivery.
 ```
 
-## Task by task
+<br>
 
-| Task | Command | Done when |
-|---|---|---|
-| 1 Crawl | `python -m pipeline.crawl` | web_pages mostly `ok` (31/31 on 14 Dec) |
-| 2 Index | `python -m pipeline.index` | hundreds of rows in content_chunks (240 on 14 Dec) |
-| 3 Search | `python -m scripts.search_eval` | right page in top 5 (15/15 on 14 Dec) |
-| 4 Answer | `python -m scripts.ask "What is video KYC?"` | answer + source link |
-| 5 Safety | `python -m scripts.safety_eval` | all pass (16/16 on 14 Dec) |
-| 6 Language and memory | `python -m scripts.ask "What documents do I need to open a savings account?" "And for a senior citizen?" "Account kholne ke liye kya chahiye?"` | follow-up and Hinglish answered |
-| 7 Fees | `python -m pipeline.load_fees --replace`, then `python -m scripts.fee_eval` | exact table value with `fee_record` badge (15/15 on 14 Dec, incl. follow-ups like "And for a student?"; 15 records from au.bank.in/service-fee, effective 5 Apr 2026) |
-| AI model | Ollama running with `qwen2.5:3b`, then `python -m scripts.check_model` | test call and end-to-end answer succeed |
-| Benchmark | `python -m benchmark.run_benchmark` | results table in `benchmark/results/summary_*.md`; fill `human_score` in the CSV |
+```bash
+~/riya-vaishnav ❯ ls projects/
+```
 
-The benchmark (`benchmark/questions.json`, 56 questions in 16 categories, English/Hinglish/Hindi) scores outcome,
-refusal and escalation, retrieval relevance, citation accuracy, unsupported numbers, fee exactness and latency.
-Re-run it after every change and after connecting the AI model; add questions as you find new cases.
+<table>
+<tr>
+<td width="50%" valign="top">
 
-Crawl more pages: `python -m pipeline.crawl --sitemap --include savings-account --include interest-rates --limit 80`, then `python -m pipeline.index`.
-Refresh everything (for the daily job): `python -m pipeline.refresh`.
+**🏥 Drug Inventory & Supply Chain Tracking**
+`SIH 2024 · Top 50 of 293 teams`
 
-## AI model for development: Ollama (free, local, no AWS)
-`.env` uses `LLM_PROVIDER=ollama` with `qwen2.5:3b` (1.9 GB, runs on the laptop CPU).
-- Installed with `winget install -e --id Ollama.Ollama`; model downloaded with `ollama pull qwen2.5:3b`.
-- The Ollama app must be running (it starts with Windows; otherwise run `ollama serve`).
-- Check: `python -m scripts.check_model`.
-- Speed on this laptop (CPU only): about 8-20 s for a new English question, 15-30 s for Hindi/Hinglish.
-  Fee answers, refusals, greetings and **repeated questions** are instant (under 0.1 s).
-- Before a demo run `python -m scripts.prefill_cache`: it answers `pipeline/common_questions.txt` in advance
-  (about 15 s each), so those questions come back instantly. Stored answers are dropped on every refresh.
-- Speed settings in `.env`: `LLM_PASSAGES` (3), `PASSAGE_WORDS` (180), `ANSWER_MAX_TOKENS` (220), `ANSWER_CACHE_SECONDS` (86400).
-- Tried `qwen2.5:1.5b`: twice as fast but it confirmed a false fee claim, so it is not used.
-- Known limits of this small model: weaker Hindi wording and it sometimes answers Hinglish questions in English.
-  The facts, sources and safety checks are the same; Bedrock's models fix the wording at deployment.
-- Without any model, `LLM_PROVIDER=none` quotes the best passage (badge `extract_only`).
+Relational schema + full-stack system connecting district hospitals to warehouses — cut stockouts by **25%**.
 
-## Connect the AI model for deployment: Amazon Bedrock (later)
-The sandbox has **no access keys**: you sign in with SSO (participant guide, sections 3.1-3.2).
+`Python` `Java` `MySQL` `React.js`
 
-1. Install AWS CLI v2 once: `winget install -e --id Amazon.AWSCLI` (then open a new terminal).
-2. `aws configure sso`: start URL from the guide, SSO region `ap-south-1`, your team account,
-   role `TeamDeveloper`, client region `ap-south-1`, output `json`, profile name `team`.
-3. `aws sso login --profile team` (repeat when the 8-hour session ends).
-4. In `.env`: `LLM_PROVIDER=bedrock` (AWS_PROFILE=team and AWS_REGION=ap-south-1 are already set).
-5. `python -m scripts.check_model` lists the models and `apac.` inference profiles you can use;
-   copy one ID into `BEDROCK_MODEL_ID`, run it again, and it makes a test call.
-6. Re-run `python -m scripts.safety_eval` and `python -m benchmark.run_benchmark`.
+</td>
+<td width="50%" valign="top">
 
-Cost: Bedrock on-demand bills per token only; every question's tokens are in `query_logs`.
-Postgres and the search model run on your laptop, so they use none of the USD 100 budget.
-Never put keys in code or Git (`.env` is in `.gitignore`); an OpenAI key belongs in AWS Parameter Store.
+**🩻 Medical AI Assistant**
+`Radiology Report Generator`
 
-## How a question flows (api/engine/pipeline.py)
-1. **Protect** (`safety.py`): mask card, Aadhaar, account numbers, OTP, PIN, CVV, PAN, phone and e-mail; block injection phrases (English and Hinglish).
-2. **Understand** (`language.py`, `intent.py`, `memory.py`): detect en/hinglish/hi; normalise Hinglish and spelling; route secure-channel, fraud and human requests by rules; keep the last 4 turns; the model rewrites follow-ups into a standalone query.
-3. **Retrieve** (`retrieve.py`): vector search (multilingual-e5-small) + Postgres keyword search, merged by RRF, at most 2 passages per page; weak best match → `not_found`.
-4. **Answer** (`answer.py`): strict prompt contract, JSON output with passage citations. Fee questions read `fee_records` first (`fees.py`).
-5. **Verify** (`answer.py`): citations must exist; every number in the answer must appear in the cited passages; no prompt leaks. Otherwise → `not_found` with the official link.
+React + FastAPI + SQLite platform for AI-assisted diagnostic reports, with JWT/OAuth2 auth and a full review dashboard.
 
-Every question is logged masked in `query_logs` (status, latency, sources, tokens) for the quality report and cost per question.
+`React.js` `FastAPI` `SQLAlchemy` `JWT`
 
-Handover to Person B: see [docs/CONTRACT.md](docs/CONTRACT.md).
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+**✈️ Travel Planner Web App**
+
+Node.js + React itinerary planner with budget management, backed by MongoDB Atlas.
+
+`Node.js` `React.js` `MongoDB`
+
+</td>
+<td width="50%" valign="top">
+
+**🎓 Student Management System**
+
+Java Servlet backend over SQL for core student-record CRUD flows.
+
+`Java Servlets` `SQL`
+
+</td>
+</tr>
+</table>
+
+<br>
+
+```bash
+~/riya-vaishnav ❯ cat tech_stack.txt
+```
+
+<div align="center">
+
+![Java](https://img.shields.io/badge/Java-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
+![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=node.js&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-4479A1?style=for-the-badge&logo=mysql&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=for-the-badge&logo=mongodb&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-07405E?style=for-the-badge&logo=sqlite&logoColor=white)
+![Git](https://img.shields.io/badge/Git-F05032?style=for-the-badge&logo=git&logoColor=white)
+
+</div>
+
+<br>
+
+<div align="center">
+
+<img height="165" src="https://github-readme-stats.vercel.app/api?username=Riya2005-vaishnav&show_icons=true&theme=dark&hide_border=true&bg_color=0d1117&title_color=58a6ff&icon_color=58a6ff&text_color=c9d1d9"/>
+<img height="165" src="https://github-readme-streak-stats.herokuapp.com/?user=Riya2005-vaishnav&theme=dark&hide_border=true&background=0d1117&stroke=58a6ff&ring=58a6ff&fire=58a6ff&currStreakLabel=58a6ff"/>
+
+<img src="https://github-readme-stats.vercel.app/api/top-langs/?username=Riya2005-vaishnav&layout=compact&theme=dark&hide_border=true&bg_color=0d1117&title_color=58a6ff&text_color=c9d1d9" height="165"/>
+
+</div>
+
+<br>
+
+<div align="center">
+
+**🎓 JECRC University** — B.Tech CSE, CGPA 8.7/10 &nbsp;|&nbsp; **📜 IBM SkillBuild** — Python 101 for Data Science &nbsp;|&nbsp; **🏆 SIH 2024** — Top 50/293
+
+</div>
+
+<br>
+
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:2c5364,100:0f2027&height=100&section=footer" width="100%"/>

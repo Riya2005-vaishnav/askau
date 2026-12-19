@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>AskAU admin</title>
+  <style>
+    :root{--c:#1e3a5f;--t:#0f766e}
+    *{box-sizing:border-box}
+    body{margin:0;font:15px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#f3f4f6;color:#111827}
+    header{background:var(--c);color:#fff;padding:14px 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+    header h1{font-size:18px;margin:0;flex:1}
+    main{max-width:1000px;margin:0 auto;padding:20px}
+    button{font:inherit;cursor:pointer;min-height:40px;padding:0 16px;border-radius:8px;border:1px solid var(--t);background:var(--t);color:#fff;font-weight:600}
+    button.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}
+    button:disabled{opacity:.55;cursor:not-allowed}
+    button:focus-visible,input:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+    .login{max-width:420px;margin:60px auto;background:#fff;padding:24px;border-radius:12px;border:1px solid #e5e7eb}
+    .login input{width:100%;min-height:44px;padding:0 12px;margin:8px 0 12px;border:1px solid #9ca3af;border-radius:8px;font:inherit}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+    .tile{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:14px}
+    .tile .n{font-size:28px;font-weight:700}
+    .tile .l{font-size:13px;color:#4b5563}
+    .tile.bad .n{color:#b91c1c}
+    section.box{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:16px;margin-bottom:16px;overflow-x:auto}
+    h2{font-size:16px;margin:0 0 10px}
+    table{border-collapse:collapse;width:100%;font-size:14px}
+    th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #e5e7eb;vertical-align:top;overflow-wrap:anywhere}
+    th{background:#f9fafb}
+    .muted{color:#6b7280}
+    .err{color:#b91c1c;margin:8px 0}
+    .ok{color:#047857}
+    .top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+  </style>
+</head>
+<body>
+<header>
+  <h1>AskAU admin</h1>
+  <button class="ghost" id="logout" type="button" hidden>Sign out</button>
+</header>
+<main>
+  <form class="login" id="login">
+    <h2>Sign in</h2>
+    <label for="tok">Admin token</label>
+    <input id="tok" type="password" autocomplete="off" required>
+    <button type="submit">Sign in</button>
+    <p class="err" id="loginerr" role="alert"></p>
+    <p class="muted">The token is kept only in this browser tab.</p>
+  </form>
+
+  <div id="dash" hidden>
+    <div class="top">
+      <button id="refresh" type="button">Refresh content now</button>
+      <span id="msg" role="status" aria-live="polite" class="muted"></span>
+    </div>
+    <div class="grid" id="tiles"></div>
+    <section class="box"><h2>Last refresh</h2><div id="lastrun"></div></section>
+    <section class="box"><h2>Failed pages</h2><div id="failures"></div></section>
+    <section class="box"><h2>Stale pages (not refreshed in 48 hours)</h2><div id="stale"></div></section>
+    <section class="box"><h2>Questions AskAU could not answer (add pages for these)</h2><div id="unanswered"></div></section>
+  </div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var API = "/api/v1/admin";
+  var token = null;
+  try { token = sessionStorage.getItem("askau_admin"); } catch (e) {}
+  var $ = function (id) { return document.getElementById(id); };
+  var timer = null;
+
+  function el(tag, text, cls) { var e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+  function when(v) {
+    if (!v) return "never";
+    var d = new Date(v);
+    return isNaN(d) ? String(v) : d.toLocaleString();
+  }
+  function api(path, method) {
+    return fetch(API + path, { method: method || "GET", headers: { "X-Admin-Token": token || "" } });
+  }
+
+  // show text only (never HTML): questions come from customers
+  function table(rows, headers) {
+    var t = el("table"), thead = el("thead"), hr = el("tr");
+    headers.forEach(function (h) { hr.appendChild(el("th", h)); });
+    thead.appendChild(hr); t.appendChild(thead);
+    var tb = el("tbody");
+    rows.forEach(function (r) { var tr = el("tr"); r.forEach(function (c) { tr.appendChild(el("td", c)); }); tb.appendChild(tr); });
+    t.appendChild(tb); return t;
+  }
+  function empty(node, text) { clear(node); node.appendChild(el("p", text, "muted")); }
+  function tile(label, value, bad) {
+    var d = el("div", null, "tile" + (bad ? " bad" : ""));
+    var v = String(value);
+    var n = el("div", v, "n"); if (v.length > 12) n.style.fontSize = "17px";
+    d.appendChild(n); d.appendChild(el("div", label, "l")); return d;
+  }
+
+  function render(s) {
+    var tiles = $("tiles"); clear(tiles);
+    var p = s.pages || {};
+    tiles.appendChild(tile("Pages OK", p.ok != null ? p.ok : "-"));
+    tiles.appendChild(tile("Pages failed", p.failed != null ? p.failed : "-", p.failed > 0));
+    tiles.appendChild(tile("Duplicates", p.duplicate != null ? p.duplicate : "-"));
+    tiles.appendChild(tile("Excluded", p.excluded != null ? p.excluded : "-"));
+    tiles.appendChild(tile("Searchable passages", s.chunks != null ? s.chunks : "-"));
+    tiles.appendChild(tile("Content last updated", when(s.last_successful_update)));
+
+    var lr = $("lastrun"); clear(lr);
+    if (s.last_run && typeof s.last_run === "object") {
+      // field names inside last_run may differ: show whatever the server sends
+      var rows = Object.keys(s.last_run).map(function (k) {
+        var v = s.last_run[k];
+        if (/(_at|time|when|date)$/i.test(k) || k === "when") v = when(v);
+        return [k.replace(/_/g, " "), String(v)];
+      });
+      lr.appendChild(table(rows, ["Field", "Value"]));
+    } else empty(lr, "No refresh has run yet.");
+
+    var f = s.failures || [];
+    if (f.length) {
+      $("failures").textContent = "";
+      $("failures").appendChild(table(f.map(function (x) {
+        return typeof x === "object" ? [x.url || "", x.error || x.reason || JSON.stringify(x)] : [String(x), ""];
+      }), ["Page", "Error"]));
+    } else empty($("failures"), "No failures.");
+
+    var st = s.stale_pages || [];
+    if (st.length) {
+      $("stale").textContent = "";
+      $("stale").appendChild(table(st.map(function (x) {
+        return typeof x === "object" ? [x.url || "", when(x.last_crawled || x.last_seen || "")] : [String(x), ""];
+      }), ["Page", "Last refreshed"]));
+    } else empty($("stale"), "No stale pages.");
+
+    var un = s.top_unanswered_questions || [];
+    if (un.length) {
+      $("unanswered").textContent = "";
+      $("unanswered").appendChild(table(un.map(function (x) {
+        return typeof x === "object" ? [x.question || x.text || JSON.stringify(x), x.count != null ? String(x.count) : ""] : [String(x), ""];
+      }), ["Question", "Times asked"]));
+    } else empty($("unanswered"), "Nothing yet.");
+
+    var running = !!s.refresh_running;
+    $("refresh").disabled = running;
+    $("refresh").textContent = running ? "Refreshing..." : "Refresh content now";
+    return running;
+  }
+
+  function load() {
+    return api("/status").then(function (r) {
+      if (r.status === 401) { signOut("Wrong or missing admin token."); return null; }
+      if (!r.ok) throw new Error("status " + r.status);
+      return r.json();
+    }).then(function (s) {
+      if (!s) return;
+      var running = render(s);
+      $("msg").textContent = running ? "Refresh is running. Checking every 10 seconds..." : "Up to date as of " + new Date().toLocaleTimeString() + ".";
+      clearTimeout(timer);
+      if (running) timer = setTimeout(load, 10000);
+    }).catch(function () { $("msg").textContent = "Could not load the status. Is the server running?"; });
+  }
+
+  function showDash() { $("login").hidden = true; $("dash").hidden = false; $("logout").hidden = false; load(); }
+  function signOut(message) {
+    token = null; try { sessionStorage.removeItem("askau_admin"); } catch (e) {}
+    clearTimeout(timer);
+    $("dash").hidden = true; $("logout").hidden = true; $("login").hidden = false;
+    $("loginerr").textContent = message || ""; $("tok").value = "";
+  }
+
+  $("login").onsubmit = function (e) {
+    e.preventDefault();
+    token = $("tok").value.trim();
+    api("/status").then(function (r) {
+      if (r.status === 401) { $("loginerr").textContent = "Wrong admin token."; token = null; return; }
+      if (!r.ok) { $("loginerr").textContent = "Server error (" + r.status + ")."; return; }
+      try { sessionStorage.setItem("askau_admin", token); } catch (e) {}
+      showDash();
+    }).catch(function () { $("loginerr").textContent = "Could not reach the server."; });
+  };
+  $("logout").onclick = function () { signOut(""); };
+  $("refresh").onclick = function () {
+    $("refresh").disabled = true; $("msg").textContent = "Starting refresh...";
+    api("/crawl", "POST").then(function (r) {
+      if (r.status === 401) return signOut("Wrong or missing admin token.");
+      if (!r.ok) { $("msg").textContent = "Could not start the refresh (" + r.status + ")."; $("refresh").disabled = false; return; }
+      setTimeout(load, 1500);
+    }).catch(function () { $("msg").textContent = "Could not reach the server."; $("refresh").disabled = false; });
+  };
+
+  if (token) showDash();
+})();
+</script>
+</body>
+</html>

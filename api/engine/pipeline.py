@@ -6,11 +6,12 @@ thread pool, so many users can be served at once.
 """
 import hashlib
 import json
+import re
 import time
 import traceback
 
 from . import answer as answer_mod
-from . import cache, config, fees, intent, language, llm, memory, retrieve, safety
+from . import cache, config, fees, intent, language, llm, memory, rates, retrieve, safety
 from .db import connect
 
 # ---------------------------------------------------------------- fixed texts per language
@@ -88,6 +89,41 @@ SUGGESTED = {
 }
 
 
+# Words that may surround a secret without being a real question ("my otp is 12345").
+_SECRET_FILLER = {
+    "my", "mera", "meri", "mere", "is", "are", "was", "hai", "hain", "the", "a", "an", "this", "it", "its",
+    "here", "ye", "yeh", "number", "no", "code", "otp", "pin", "cvv", "password", "passcode", "pass",
+    "card", "atm", "upi", "mpin", "expiry", "secret", "ka", "ki", "ke", "me", "mein", "se", "aur", "and",
+    "मेरा", "मेरी", "मेरे", "है", "हैं", "ओटीपी", "पिन", "पासवर्ड", "नंबर", "कार्ड", "का", "की", "के",
+}
+
+
+def _only_a_secret(masked: str) -> bool:
+    """True when nothing is left in the message except the hidden secret and filler words."""
+    rest = re.sub(r"\[[A-Za-z_]+\]", " ", masked)           # remove [HIDDEN], [CARD] ...
+    words = re.findall(r"[A-Za-z]+|[ऀ-ॿ]+", rest.lower())
+    return all(w in _SECRET_FILLER for w in words)
+
+
+# "I am unable to complete...", "stuck", "not working": the customer needs a person, not an AI answer.
+_HELP_RX = re.compile(r"\b(unable to|not able to|can'?t (complete|finish|proceed|log ?in)|cannot (complete|finish|proceed)"
+                      r"|stuck|not working|getting an? error|keeps? failing|nahi ho (raha|pa raha|rahi))\b", re.I)
+
+
+def _match_product(query: str, passages: list[dict]) -> list[dict]:
+    """A Fixed Deposit question must not be answered from the Recurring Deposit page (and the reverse).
+    The number check cannot catch this, because the numbers are real, just for the wrong product."""
+    q = query.lower()
+    def label(p):
+        return f"{p.get('title') or ''} {p.get('url') or ''}".lower()
+    keep = passages
+    if "fixed deposit" in q and "recurring" not in q:
+        keep = [p for p in passages if "recurring" not in label(p)]
+    elif "recurring" in q and "fixed deposit" not in q and "fixed-deposit" not in q:
+        keep = [p for p in passages if "fixed deposit" not in label(p) and "fixed-deposit" not in label(p)]
+    return keep or passages
+
+
 def _link(key: str) -> dict:
     return dict(config.OFFICIAL_LINKS[key])
 
@@ -156,6 +192,12 @@ def answer_question(session_id: str, message: str) -> dict:
         if not masked:
             return _response(session_id, "not_found", TEXT["greeting"][lang], lang, "empty", t0,
                              followups=SUGGESTED[lang])
+        # Only a PIN/OTP/password was typed, no question: warn and stop. (Searching "otp" gave a wrong answer.)
+        if warning and _only_a_secret(masked):
+            resp = _response(session_id, "answered", warning, lang, "credential_only", t0,
+                             followups=SUGGESTED[lang], debug=debug)
+            _log(resp, masked, debug, {})
+            return resp
         if safety.detect_injection(masked):
             resp = _response(session_id, "blocked", TEXT["blocked"][lang], lang, "injection", t0,
                              followups=SUGGESTED[lang], warning=warning)
@@ -170,6 +212,8 @@ def answer_question(session_id: str, message: str) -> dict:
         if (intent_name == "info" and history and history[-1].get("intent") == "fee"
                 and language.looks_like_followup(masked)):
             intent_name = "fee"
+        if intent_name == "info" and _HELP_RX.search(masked):
+            intent_name = "human"          # stuck in a process -> official support channel
         debug["normalised"] = normalised
 
         if intent_name == "greeting":
@@ -194,6 +238,31 @@ def answer_question(session_id: str, message: str) -> dict:
             _log(resp, masked, debug, {})
             return resp
 
+        # "Where can I find the schedule of charges?" -> link to the retail charges page, not a guess.
+        link = rates.charges_link_answer(normalised, lang)
+        if link:
+            resp = _response(session_id, "answered", link["answer"], lang, intent_name, t0,
+                             sources=[link["source"]], badge="verified_from_source",
+                             followups=SUGGESTED[lang], warning=warning, debug=debug)
+            memory.add_turn(session_id, masked, resp["answer"], normalised, intent=intent_name)
+            _log(resp, masked, debug, {})
+            return resp
+
+        # FD interest rates: copy the rows from the saved rate page with code. The small model
+        # misreads tables, and this answer is exact and instant. Falls through if the page is missing.
+        rate_follow = (bool(history) and history[-1].get("intent") == "fd_rates"
+                       and language.looks_like_followup(masked) and rates.is_rate_followup(normalised))
+        if rates.is_fd_rate_question(normalised) or rate_follow:
+            fd = rates.fd_rate_answer(normalised, lang)
+            if fd:
+                debug["rates"] = "fd table"
+                resp = _response(session_id, "answered", fd["answer"], lang, intent_name, t0,
+                                 sources=[fd["source"]], badge="verified_from_source",
+                                 followups=fd["followups"], warning=warning, debug=debug)
+                memory.add_turn(session_id, masked, resp["answer"], normalised, intent="fd_rates")
+                _log(resp, masked, debug, {})
+                return resp
+
         # Same question asked recently (and not a follow-up)? Answer instantly from the cache.
         if not (history and language.looks_like_followup(masked)):
             hit = cache.get(normalised, lang)
@@ -211,7 +280,9 @@ def answer_question(session_id: str, message: str) -> dict:
         # skips it: shorter prompts (faster on a laptop) and no mix-ups with the earlier topic.
         is_followup = bool(history) and language.looks_like_followup(masked)
         context = history if is_followup else []
-        if llm.enabled() and (is_followup or lang != "en"):
+        # Hindi/Hinglish: when the word rules already found banking words, search with them directly.
+        # The small local model rewrites Hinglish badly and finds the wrong page.
+        if llm.enabled() and (is_followup or (lang != "en" and not language.has_banking_word(normalised))):
             t_step = time.time()
             rewritten, usage = answer_mod.rewrite_query(masked, context)
             debug.setdefault("timing_ms", {})["rewrite"] = int((time.time() - t_step) * 1000)
@@ -241,7 +312,7 @@ def answer_question(session_id: str, message: str) -> dict:
 
         # ---- 3. Retrieve
         found = retrieve.search(search_query)
-        passages = found["passages"]
+        passages = _match_product(search_query, found["passages"])
         debug["top_similarity"] = round(found["top_similarity"], 4)
         debug["retrieved"] = [p["url"] for p in passages]
 
@@ -265,7 +336,14 @@ def answer_question(session_id: str, message: str) -> dict:
 
         # ---- 4. Answer
         t_step = time.time()
-        result = answer_mod.generate_answer(masked, passages, context, lang, search_query)
+        # The small local model writes poor Hindi and mixes scripts in Hinglish. Until a stronger model
+        # (Bedrock) is switched on, answer Hindi and Hinglish questions in English from the same passages.
+        gen_lang = "en" if (lang in ("hi", "hinglish") and config.LLM_PROVIDER == "ollama") else lang
+        result = answer_mod.generate_answer(search_query if gen_lang != lang else masked, passages, context,
+                                            gen_lang, search_query)
+        if gen_lang != lang and result.get("answer"):
+            note = {"hi": "(उत्तर अंग्रेज़ी में है)", "hinglish": "(Jawab English mein hai)"}[lang]
+            result["answer"] = note + "\n" + result["answer"]
         debug.setdefault("timing_ms", {})["answer"] = int((time.time() - t_step) * 1000)
         for k in usage_total:
             usage_total[k] += (result.get("usage") or {}).get(k, 0)

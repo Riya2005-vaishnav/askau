@@ -3,12 +3,43 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AskAU demo</title>
-  <link rel="stylesheet" href="/widget.css">
+  <title>Demo Bank website (AskAU demo page)</title>
+  <style>
+    body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#1f2937;background:#f8fafc}
+    .demo-banner{background:#fef3c7;color:#78350f;padding:8px 16px;font-size:14px;text-align:center}
+    header.site{background:#fff;border-bottom:1px solid #e5e7eb;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+    header.site b{font-size:20px}
+    nav a{margin-left:18px;color:#374151;text-decoration:none}
+    .hero{padding:56px 24px;max-width:960px;margin:0 auto}
+    .hero h1{font-size:34px;margin:0 0 12px}
+    .hero p{font-size:18px;max-width:640px;margin:0}
+    .cards{max-width:960px;margin:0 auto;padding:0 24px 56px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+    .card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:20px}
+    .card h2{font-size:18px;margin:0 0 8px}
+    .card p{margin:0;color:#4b5563}
+    footer.site{padding:24px;text-align:center;color:#6b7280;font-size:14px}
+  </style>
 </head>
-<body style="font-family: system-ui, sans-serif; padding: 40px;">
-  <h1>AskAU demo page</h1>
-  <p>Click "Ask AU" in the bottom-right corner.</p>
+<body>
+  <div class="demo-banner">This is a demo page made to show the AskAU widget. It is not the real AU Bank website.</div>
+  <header class="site">
+    <b>Demo Bank</b>
+    <nav aria-label="Demo menu"><a href="#">Accounts</a><a href="#">Deposits</a><a href="#">Cards</a><a href="#">Loans</a><a href="#">Support</a></nav>
+  </header>
+  <main>
+    <section class="hero">
+      <h1>Find any answer, in your own words</h1>
+      <p>Use the chat button in the corner to ask about accounts, fees, documents and more, in English, Hindi or Hinglish.</p>
+    </section>
+    <section class="cards" aria-label="Sample sections">
+      <div class="card"><h2>Savings accounts</h2><p>Sample section on the demo page.</p></div>
+      <div class="card"><h2>Fixed deposits</h2><p>Sample section on the demo page.</p></div>
+      <div class="card"><h2>Cards and loans</h2><p>Sample section on the demo page.</p></div>
+    </section>
+  </main>
+  <footer class="site">Demo page only. Admin view: <a href="/admin.html">/admin.html</a></footer>
+
+  <!-- This one line is all a real website would add: -->
   <script src="/widget.js"></script>
 </body>
 </html>

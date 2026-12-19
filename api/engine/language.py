@@ -14,6 +14,8 @@ HINGLISH_MARKERS = {
     "karna", "karne", "karu", "karun", "kare", "chahiye", "chaiye", "nahi", "nahin", "batao", "bataye",
     "bataiye", "khata", "kholna", "kholne", "khulega", "paisa", "paise", "wala", "wali", "aur", "bhi",
     "agar", "toh", "to", "se", "par", "pe", "milega", "milta", "lagta", "lagega", "kaunsa", "konsa",
+    # Hindi filler words in Devanagari (dropped from the search text)
+    "के", "लिए", "की", "का", "है", "हैं", "में", "को", "से",
 }
 
 # Hinglish/Hindi word -> English search word(s)
@@ -31,6 +33,8 @@ HINGLISH_TO_EN = {
     "tankhwah": "salary", "nyuntam": "minimum", "zaroori": "required", "jaruri": "required",
     "suvidha": "facility", "labh": "benefits", "fayde": "benefits", "patrata": "eligibility",
     # Devanagari
+    "डॉक्यूमेंट": "documents", "डॉक्यूमेंट्स": "documents", "डाक्यूमेंट": "documents",
+    "दस्तावेजों": "documents", "दस्तावेज़ों": "documents", "कागजात": "documents",
     "खाता": "account", "खाते": "account", "खोलना": "open", "खोलने": "open", "दस्तावेज": "documents",
     "दस्तावेज़": "documents", "कागज": "documents", "ब्याज": "interest", "शुल्क": "fee", "बचत": "savings",
     "जमा": "deposit", "बैलेंस": "balance", "कार्ड": "card", "ऋण": "loan", "लोन": "loan",
@@ -90,6 +94,10 @@ def normalise(text: str) -> str:
             out.append(close[0] if close else tok)
         else:
             out.append(tok)
+    # "account kholne ke liye kya chahiye?" really means "which documents are required"
+    low_out = {w.lower() for w in out}
+    if {"open", "required", "account"} <= low_out and "documents" not in low_out:
+        out.append("documents")
     return re.sub(r"\s+", " ", " ".join(out)).strip()
 
 
