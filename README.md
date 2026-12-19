@@ -1,123 +1,100 @@
-<div align="center">
+# AskAU: answers from AU Bank's website that customers can verify
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0f2027,100:2c5364&height=200&section=header&text=Riya%20Vaishnav&fontSize=48&fontColor=ffffff&animation=fadeIn&fontAlignY=38&desc=Full-Stack%20Developer%20%7C%20AI-Assisted%20Builder&descAlignY=58&descSize=18" width="100%"/>
+AskAU is a chat assistant that answers questions in English, Hindi and Hinglish using only AU Bank's public
+website pages, and shows the source link with every answer. If it cannot find a reliable answer it says so.
+It is a hackathon prototype (AUreka 2026, Theme 1: AI-Powered Conversational Search Assistant).
 
-<a href="https://www.linkedin.com/in/riya-vaishnav-1a799024a"><img src="https://img.shields.io/badge/LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white"/></a>
-<a href="mailto:kanhavaishnav2010@gmail.com"><img src="https://img.shields.io/badge/Email-D14836?style=for-the-badge&logo=gmail&logoColor=white"/></a>
-<a href="https://leetcode.com/u/riya_2005"><img src="https://img.shields.io/badge/LeetCode-FFA116?style=for-the-badge&logo=leetcode&logoColor=black"/></a>
-<a href="https://github.com/Riya2005-vaishnav"><img src="https://komarev.com/ghpvc/?username=Riya2005-vaishnav&style=for-the-badge&color=2c5364&label=PROFILE+VIEWS"/></a>
+## What it does
+- Crawls a set of approved AU Bank pages, splits them into passages and indexes them (PostgreSQL + pgvector).
+- Finds the best passages for a question, writes a short grounded answer, then checks the answer before showing it.
+- Fees and FD interest rates are copied from the saved pages by code (not written by the AI), so the numbers are exact.
+- Sends balance/statement requests to secure channels, and lost-card or fraud cases to human help.
+- Masks PINs, OTPs and card numbers, and blocks prompt-injection attempts.
+- Voice input (browser speech recognition), suggested questions and guided help buttons.
+- Admin page: sign in with a token, see crawl status and failures, and refresh content on demand.
 
-</div>
-
-<br>
-
-```bash
-~/riya-vaishnav ❯ cat about.txt
+## How it works
+```
+Customer -> Widget (widget.js) -> POST /api/v1/chat -> Engine
+Engine: 1 Protect (mask secrets, block attacks)
+        2 Understand (language, spelling, intent)
+        3 Retrieve (vector search over crawled passages)
+        4 Answer (fee/FD tables by code, otherwise AI model)
+        5 Verify (numbers must appear in the cited source)
+Crawler + indexer (pipeline/) keep the pages fresh; /admin shows status.
 ```
 
+## Set up on Windows (Command Prompt)
+1. Install Python 3.13, Docker Desktop and Ollama (`ollama pull qwen2.5:3b`).
+2. In the project folder:
+   ```
+   python -m venv .venv
+   .venv\Scripts\activate
+   pip install -r requirements.txt
+   copy .env.example .env
+   docker compose up -d
+   ```
+3. Edit `.env`: set `ADMIN_TOKEN` to a long random value (`python -c "import secrets; print(secrets.token_urlsafe(24))"`).
+   Never commit `.env`.
+4. Build the content:
+   ```
+   python -m pipeline.init_db
+   python -m pipeline.crawl
+   python -m pipeline.index
+   python -m pipeline.load_fees --replace
+   ```
+5. Start the server and open http://localhost:8000
+   ```
+   python -m uvicorn server.main:app --port 8000
+   ```
+   Admin page: http://localhost:8000/admin.html (sign in with `ADMIN_TOKEN`). Interactive API docs: http://localhost:8000/docs
+
+## Add the widget to any website
+One line, before `</body>`:
+```html
+<script src="https://YOUR-SERVER/widget.js"
+        data-api="https://YOUR-SERVER/api/v1/chat"
+        data-color="#1e3a5f" data-position="right" data-title="AskAU"></script>
 ```
-Hi, I'm Riya — a Computer Science grad (B.Tech, 2026) from Jaipur, India.
+Settings: `data-api` (chat endpoint), `data-color` (brand colour), `data-position` (`left` or `right`),
+`data-title`. The widget is one file (about 16 KB), lives in a Shadow DOM so it cannot break the host page's styles,
+and puts all server text on the page as plain text (never as HTML). Set `ALLOWED_ORIGINS` in `.env` to the site that embeds it.
 
-I build full-stack systems that connect real-world problems — hospitals,
-supply chains, patients — to clean, working software. Comfortable across
-Python, Java, SQL and React, and I use Claude/ChatGPT/Copilot daily as
-part of how I code, debug, test and document.
+## API (version 1)
+| Method and path | Purpose |
+|---|---|
+| `POST /api/v1/chat` | Body `{"session_id": "8-64 chars", "message": "1-500 chars"}`. Returns answer, status, sources, badge, language, suggested follow-ups. |
+| `GET /health` | Server is up. |
+| `GET /api/v1/admin/status` | Crawl status, failures, stale pages. Header `X-Admin-Token`. |
+| `POST /api/v1/admin/crawl` | Start a content refresh now. Header `X-Admin-Token`. |
 
-Currently looking for roles where I can combine enterprise systems,
-business-process problem-solving, and AI-assisted delivery.
+Response `status` is one of `answered`, `not_found`, `secure_channel`, `human_handoff`, `blocked`, `error`.
+Full details: `docs/CONTRACT.md`. Limits: about 20 messages per minute per visitor (HTTP 429 after that).
+
+## Keeping content fresh
+- On demand: the "Refresh content now" button on the admin page.
+- Every 24 hours (Windows Task Scheduler, runs 03:00 while the computer is on):
+  ```
+  schtasks /create /tn "AskAU refresh" /sc daily /st 03:00 /tr "cmd /c cd /d C:\project\askau && .venv\Scripts\python.exe -m pipeline.refresh" /f
+  ```
+- The crawler waits 1 second between pages, obeys robots.txt and only fetches approved pages.
+
+## Versions and rollback
+- API paths are versioned (`/api/v1`). A breaking change would be released as `/api/v2` while v1 keeps working.
+- Releases are git tags (for example `v1.0`). To roll back: `git checkout v1.0`, restart the server.
+- The widget is one file; keep the previous copy as `widget.v1.js` so a site can pin an older version.
+
+## Measuring quality (run these yourself)
 ```
-
-<br>
-
-```bash
-~/riya-vaishnav ❯ ls projects/
+python -m scripts.search_eval        # right page in the top 5 (15 questions, 3 languages)
+python -m scripts.fee_eval           # fee answers from the verified table
+python -m scripts.safety_eval        # attacks, out-of-scope, secure-channel and human-help routing
+python scripts\scenario_check.py     # the suggested scenarios; saves every answer for review
+python scripts\security_check.py     # API protection checks; saves docs\security_check_results.md
+python scripts\load_test.py          # light concurrent-user test on your own server
 ```
+Results are saved in `docs/`. Known limits are in `LIMITATIONS.md`.
 
-<table>
-<tr>
-<td width="50%" valign="top">
-
-**🏥 Drug Inventory & Supply Chain Tracking**
-`SIH 2024 · Top 50 of 293 teams`
-
-Relational schema + full-stack system connecting district hospitals to warehouses — cut stockouts by **25%**.
-
-`Python` `Java` `MySQL` `React.js`
-
-</td>
-<td width="50%" valign="top">
-
-**🩻 Medical AI Assistant**
-`Radiology Report Generator`
-
-React + FastAPI + SQLite platform for AI-assisted diagnostic reports, with JWT/OAuth2 auth and a full review dashboard.
-
-`React.js` `FastAPI` `SQLAlchemy` `JWT`
-
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-
-**✈️ Travel Planner Web App**
-
-Node.js + React itinerary planner with budget management, backed by MongoDB Atlas.
-
-`Node.js` `React.js` `MongoDB`
-
-</td>
-<td width="50%" valign="top">
-
-**🎓 Student Management System**
-
-Java Servlet backend over SQL for core student-record CRUD flows.
-
-`Java Servlets` `SQL`
-
-</td>
-</tr>
-</table>
-
-<br>
-
-```bash
-~/riya-vaishnav ❯ cat tech_stack.txt
-```
-
-<div align="center">
-
-![Java](https://img.shields.io/badge/Java-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
-![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
-![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
-![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=node.js&logoColor=white)
-![MySQL](https://img.shields.io/badge/MySQL-4479A1?style=for-the-badge&logo=mysql&logoColor=white)
-![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=for-the-badge&logo=mongodb&logoColor=white)
-![SQLite](https://img.shields.io/badge/SQLite-07405E?style=for-the-badge&logo=sqlite&logoColor=white)
-![Git](https://img.shields.io/badge/Git-F05032?style=for-the-badge&logo=git&logoColor=white)
-
-</div>
-
-<br>
-
-<div align="center">
-
-<img height="165" src="https://github-readme-stats.vercel.app/api?username=Riya2005-vaishnav&show_icons=true&theme=dark&hide_border=true&bg_color=0d1117&title_color=58a6ff&icon_color=58a6ff&text_color=c9d1d9"/>
-<img height="165" src="https://github-readme-streak-stats.herokuapp.com/?user=Riya2005-vaishnav&theme=dark&hide_border=true&background=0d1117&stroke=58a6ff&ring=58a6ff&fire=58a6ff&currStreakLabel=58a6ff"/>
-
-<img src="https://github-readme-stats.vercel.app/api/top-langs/?username=Riya2005-vaishnav&layout=compact&theme=dark&hide_border=true&bg_color=0d1117&title_color=58a6ff&text_color=c9d1d9" height="165"/>
-
-</div>
-
-<br>
-
-<div align="center">
-
-**🎓 JECRC University** — B.Tech CSE, CGPA 8.7/10 &nbsp;|&nbsp; **📜 IBM SkillBuild** — Python 101 for Data Science &nbsp;|&nbsp; **🏆 SIH 2024** — Top 50/293
-
-</div>
-
-<br>
-
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:2c5364,100:0f2027&height=100&section=footer" width="100%"/>
+## Configuration
+Settings come from `.env` (see `.env.example`): database URL, AI provider (`ollama`, `openai` or `bedrock`),
+model names and keys, `ADMIN_TOKEN`, `ALLOWED_ORIGINS`. Switching AI provider needs no code change.
