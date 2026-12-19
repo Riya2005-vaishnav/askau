@@ -93,7 +93,7 @@ python scripts\scenario_check.py     # the suggested scenarios; saves every answ
 python scripts\security_check.py     # API protection checks; saves docs\security_check_results.md
 python scripts\load_test.py          # light concurrent-user test on your own server
 ```
-Results are saved in `docs/`. Known limits are in `LIMITATIONS.md`.
+Results are saved in `docs/`. Known limits are in the `LIMITATIONS.md`.
 
 ## Configuration
 Settings come from `.env` (see `.env.example`): database URL, AI provider (`ollama`, `openai` or `bedrock`),
